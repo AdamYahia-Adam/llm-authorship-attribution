@@ -16,6 +16,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from llm_attrib.data import cap_per_class  # noqa: E402
 from llm_attrib.encoder import EncoderModel  # noqa: E402
 from llm_attrib.runner import run_experiment  # noqa: E402
 
@@ -29,9 +30,7 @@ class SubsampledEncoder(EncoderModel):
 
     def fit(self, train, val):
         if self.max_train and len(train) > self.max_train:
-            train = train.groupby("label", group_keys=False).apply(
-                lambda g: g.sample(min(len(g), self.max_train // train["label"].nunique()),
-                                   random_state=self.seed))
+            train = cap_per_class(train, self.max_train, self.seed)
             val = val.sample(min(len(val), max(500, self.max_train // 5)), random_state=self.seed)
         super().fit(train, val)
 

@@ -123,3 +123,11 @@ def check_no_leakage(*splits: pd.DataFrame) -> None:
             shared_text = set(a["text"].map(text_hash)) & set(b["text"].map(text_hash))
             if shared_text:
                 raise AssertionError(f"{len(shared_text)} texts shared across splits")
+
+
+def cap_per_class(df: pd.DataFrame, total: int, seed: int) -> pd.DataFrame:
+    """Balanced subsample: at most total // n_classes rows per label.
+    (Avoids groupby.apply, which drops the group column in pandas >= 2.2.)"""
+    per = max(1, total // df["label"].nunique())
+    parts = [g.sample(min(len(g), per), random_state=seed) for _, g in df.groupby("label")]
+    return pd.concat(parts).reset_index(drop=True)

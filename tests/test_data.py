@@ -62,3 +62,10 @@ def test_truncate_and_label_filter():
     out = clean(make_df(3), min_words=50, max_words=10, labels=["human"])
     assert set(out["label"]) == {"human"}
     assert all(len(t.split()) <= 10 for t in out["text"])
+
+
+def test_cap_per_class_keeps_label_column_and_balances():
+    from llm_attrib.data import cap_per_class
+    out = cap_per_class(make_df(50), total=30, seed=0)
+    assert "label" in out.columns
+    assert out["label"].value_counts().tolist() == [10, 10, 10]
