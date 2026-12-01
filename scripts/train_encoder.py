@@ -41,13 +41,26 @@ def main() -> None:
     ap.add_argument("--max-train", type=int, default=None, help="cap training texts")
     ap.add_argument("--seeds", type=int, nargs="*", default=None, help="override seeds")
     ap.add_argument("--out-dir", default=None, help="override results folder (e.g. Google Drive)")
+    ap.add_argument("--no-amp", action="store_true", help="train in full fp32 (slower)")
+    ap.add_argument("--lr", type=float, default=None, help="override learning rate")
+    ap.add_argument("--patience", type=int, default=None, help="epochs without improvement")
+    ap.add_argument("--tag", default="", help="suffix for the results folder name")
+    ap.add_argument("--val-only", action="store_true", help="diagnostic: skip the test sets")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     if args.seeds:
         cfg["seeds"] = args.seeds
     if args.out_dir:
         cfg["out_dir"] = args.out_dir
-    name = cfg["name"] + (f"_n{args.max_train}" if args.max_train else "")
+    if args.no_amp:
+        cfg["params"]["amp"] = False
+    if args.lr is not None:
+        cfg["params"]["lr"] = args.lr
+    if args.val_only:
+        cfg["eval_splits"] = ["validation"]
+    if args.patience is not None:
+        cfg["params"]["patience"] = args.patience
+    name = cfg["name"] + (f"_n{args.max_train}" if args.max_train else "") + args.tag
     if args.seeds and len(args.seeds) == 1:
         name += f"/seed{args.seeds[0]}"  # one folder per seed, so separate runs never overwrite
     run_experiment(

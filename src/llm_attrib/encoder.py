@@ -88,6 +88,7 @@ class EncoderModel:
         scaler = torch.amp.GradScaler("cuda", enabled=self.use_amp)
 
         best_f1, best_state, patience = -1.0, None, 0
+        self.history = []
         for epoch in range(epochs):
             self.model.train()
             for step, (enc, y) in enumerate(self._batches(texts, labels, bs, shuffle=True)):
@@ -107,6 +108,7 @@ class EncoderModel:
             pred, _ = self.predict(val["text"])
             f1 = f1_score(val["label"], pred, average="macro", zero_division=0)
             print(f"  epoch {epoch + 1}: validation macro-F1 {f1:.4f}", flush=True)
+            self.history.append({"epoch": epoch + 1, "val_macro_f1": round(float(f1), 4)})
             if f1 > best_f1:
                 best_f1, patience = f1, 0
                 best_state = copy.deepcopy({k: v.detach().cpu() for k, v in

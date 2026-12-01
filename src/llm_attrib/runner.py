@@ -65,32 +65,42 @@ def run_experiment(cfg: dict, make_model: Callable[[dict, int, list[str]], Model
 
         res = {"seed": seed, "train_seconds": round(train_secs, 1), "n_train": len(train),
                "classes": classes}
+        if getattr(model, "history", None):
+            res["epochs"] = model.history  # per-epoch validation scores
+        wanted = cfg.get("eval_splits", ["validation", "in_distribution", "unseen_domain"])
         for split, part in (("validation", val), ("in_distribution", test),
                             ("unseen_domain", unseen_domain)):
+            if split not in wanted:
+                res[split] = {}
+                continue
             res[split] = evaluate(model, part, classes, exclude)
             if res[split]:
                 pd.DataFrame({"doc_id": res[split].pop("_doc_id"), "true": res[split].pop("_true"),
                               "pred": res[split].pop("_pred")}).to_csv(
                     out_dir / f"pred_{split}_seed{seed}.csv", index=False)
 
+        runs.append(res)
+        if not res["in_distribution"]:  # diagnostic run: validation only
+            print(f"seed {seed}: validation macro-F1 {res['validation']['macro_f1']:.3f} | "
+                  f"train {train_secs:.0f}s", flush=True)
+            continue
         ind = pd.read_csv(out_dir / f"pred_in_distribution_seed{seed}.csv")
         (out_dir / f"report_seed{seed}.txt").write_text(
             classification_report(ind["true"], ind["pred"], zero_division=0))
         cm = confusion_matrix(ind["true"], ind["pred"], labels=classes)
         pd.DataFrame(cm, index=classes, columns=classes).to_csv(out_dir / f"confusion_seed{seed}.csv")
 
-        runs.append(res)
         msg = f"seed {seed}: in-dist macro-F1 {res['in_distribution']['macro_f1']:.3f}"
         if res["unseen_domain"]:
             msg += f" | unseen-domain {res['unseen_domain']['macro_f1']:.3f}"
         print(msg + f" | train {train_secs:.0f}s", flush=True)
 
     summary = {"train_seconds_mean": float(np.mean([r["train_seconds"] for r in runs]))}
-    for split in ("in_distribution", "unseen_domain"):
+    for split in ("validation", "in_distribution", "unseen_domain"):
         for metric in [k for k in runs[0][split] if k.startswith("macro_f1")]:
             vals = [r[split][metric] for r in runs if r[split]]
             summary[f"{split}/{metric}"] = {"mean": float(np.mean(vals)), "std": float(np.std(vals))}
-    if "unseen_domain/macro_f1" in summary:
+    if "unseen_domain/macro_f1" in summary and "in_distribution/macro_f1" in summary:
         summary["drop_unseen_domain"] = (summary["in_distribution/macro_f1"]["mean"]
                                          - summary["unseen_domain/macro_f1"]["mean"])
     (out_dir / "results.json").write_text(json.dumps({"config": cfg, "runs": runs,
