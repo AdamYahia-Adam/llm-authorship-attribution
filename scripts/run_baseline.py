@@ -49,7 +49,10 @@ def main() -> None:
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
 
-    df = clean(load_table(cfg["data"]), cfg.get("min_words", 50), cfg.get("min_per_class", 0))
+    df = clean(load_table(cfg["data"]), cfg.get("min_words", 50), cfg.get("min_per_class", 0),
+               cfg.get("max_words"), cfg.get("labels"))
+    print(f"{len(df):,} texts after cleaning")
+    print(df.groupby(["domain", "label"]).size().unstack(fill_value=0).T.to_string())
     seen, unseen_domain = split_by_domain(df, cfg["train_domains"])
     out_dir = Path(cfg.get("out_dir", "results")) / cfg["model"]
     out_dir.mkdir(parents=True, exist_ok=True)

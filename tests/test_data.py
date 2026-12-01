@@ -54,3 +54,11 @@ def test_split_by_domain():
     seen, unseen = split_by_domain(make_df(10), ["wiki"])
     assert set(seen["domain"]) == {"wiki"}
     assert set(unseen["domain"]) == {"reddit"}
+
+
+def test_truncate_and_label_filter():
+    from llm_attrib.data import truncate_words
+    assert truncate_words("a b\nc d e", 3) == "a b\nc"
+    out = clean(make_df(3), min_words=50, max_words=10, labels=["human"])
+    assert set(out["label"]) == {"human"}
+    assert all(len(t.split()) <= 10 for t in out["text"])

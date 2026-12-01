@@ -2,11 +2,16 @@
 model: tfidf_lr            # or tfidf_xgb
 data: data/processed/m4.parquet
 
-# Domains used for training; all others form the unseen-domain test set.
-# Edit after inspecting the M4 domain list printed by prepare_m4.py.
+# Generators present in all five English M4 domains, plus human.
+# flan-t5 (arxiv, reddit only) and llama (peerread only) are excluded here so
+# that the domain-shift test is not confounded by missing classes.
+labels: [human, gpt-3.5-turbo, text-davinci-003, cohere, dolly-v2, bloomz]
+
+# Train on these domains; arxiv and peerread form the unseen-domain test set.
 train_domains: [wikipedia, wikihow, reddit]
 
 min_words: 50
+max_words: 300             # truncate long texts (~512 subword tokens)
 min_per_class: 500
 test_size: 0.2
 val_size: 0.1
@@ -16,7 +21,7 @@ params:
   word_ngrams: [1, 2]
   char_ngrams: [2, 5]
   max_features: 200000
-  min_df: 2
+  min_df: 5
   C: 4.0
   max_iter: 2000
 

@@ -55,11 +55,28 @@ def load_table(path: str | Path) -> pd.DataFrame:
     return df
 
 
-def clean(df: pd.DataFrame, min_words: int = 50, min_per_class: int = 0) -> pd.DataFrame:
-    """Normalise text, drop short texts and duplicates, drop rare classes."""
+def truncate_words(text: str, max_words: int) -> str:
+    """Keep the first max_words whitespace tokens (line breaks inside are kept)."""
+    parts = re.split(r"(\s+)", text)
+    return "".join(parts[: 2 * max_words - 1]) if len(parts) > 2 * max_words - 1 else text
+
+
+def clean(
+    df: pd.DataFrame,
+    min_words: int = 50,
+    min_per_class: int = 0,
+    max_words: int | None = None,
+    labels: list[str] | None = None,
+) -> pd.DataFrame:
+    """Normalise text, drop short texts and duplicates, optionally truncate long
+    texts and keep only the given labels, then drop rare classes."""
     df = df.copy()
+    if labels:
+        df = df[df["label"].isin(labels)]
     df["text"] = df["text"].map(normalise_text)
     df = df[df["text"].str.split().str.len() >= min_words]
+    if max_words:
+        df["text"] = df["text"].map(lambda t: truncate_words(t, max_words))
     df["_hash"] = df["text"].map(text_hash)
     df = df.drop_duplicates("_hash").drop(columns="_hash")
     if min_per_class > 0:
