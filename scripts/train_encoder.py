@@ -40,11 +40,16 @@ def main() -> None:
     ap.add_argument("--config", required=True)
     ap.add_argument("--max-train", type=int, default=None, help="cap training texts")
     ap.add_argument("--seeds", type=int, nargs="*", default=None, help="override seeds")
+    ap.add_argument("--out-dir", default=None, help="override results folder (e.g. Google Drive)")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     if args.seeds:
         cfg["seeds"] = args.seeds
+    if args.out_dir:
+        cfg["out_dir"] = args.out_dir
     name = cfg["name"] + (f"_n{args.max_train}" if args.max_train else "")
+    if args.seeds and len(args.seeds) == 1:
+        name += f"/seed{args.seeds[0]}"  # one folder per seed, so separate runs never overwrite
     run_experiment(
         cfg, lambda c, seed, classes: SubsampledEncoder(c["params"], seed, classes, args.max_train),
         name)

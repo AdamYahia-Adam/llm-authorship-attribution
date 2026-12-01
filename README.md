@@ -19,6 +19,12 @@ This repository contains the code for a study comparing three families of method
 
 Means ± std over 3 seeds on English M4: 5 generators + human, trained on Wikipedia, WikiHow and Reddit; unseen domains are arXiv and PeerRead. All experiments run on one Apple M1 MacBook Pro (32 GB).
 
+## Run on a free GPU (Google Colab)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AdamYahia-Adam/llm-authorship-attribution/blob/main/notebooks/colab_encoders.ipynb)
+
+The notebook fine-tunes RoBERTa and DeBERTa-v3 on a T4 GPU with mixed precision and saves every seed to Google Drive.
+
 ## Quick start
 
 ```bash
@@ -39,7 +45,10 @@ python scripts/train_encoder.py --config configs/encoder_roberta.yaml --max-trai
 python scripts/train_encoder.py --config configs/encoder_roberta.yaml
 python scripts/train_encoder.py --config configs/encoder_deberta.yaml
 
-# 4. Run the tests
+# 4. Combine all results into one table
+python scripts/summarise.py
+
+# 5. Run the tests
 pytest
 ```
 

@@ -5,6 +5,7 @@ silicon (MPS) and CPU. Early stopping on validation macro-F1.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import math
 import random
@@ -45,6 +46,15 @@ class EncoderModel:
             id2label=dict(enumerate(classes)), label2id=self.label2id,
         ).to(self.device)
         self.torch = torch
+        # Mixed precision on NVIDIA GPUs (e.g. Colab T4): ~2-3x faster, less memory.
+        self.use_amp = bool(cfg.get("amp", True)) and self.device.type == "cuda"
+        print(f"  device: {self.device}" + (" (fp16 mixed precision)" if self.use_amp else ""),
+              flush=True)
+
+    def _autocast(self):
+        if not self.use_amp:
+            return contextlib.nullcontext()
+        return self.torch.autocast(device_type="cuda", dtype=self.torch.float16)
 
     def _batches(self, texts: list[str], labels: list[int] | None, bs: int, shuffle: bool):
         idx = list(range(len(texts)))
@@ -71,16 +81,20 @@ class EncoderModel:
         opt = torch.optim.AdamW(self.model.parameters(), lr=cfg.get("lr", 2e-5),
                                 weight_decay=cfg.get("weight_decay", 0.01))
         sched = get_linear_schedule_with_warmup(opt, int(cfg.get("warmup", 0.06) * steps), steps)
+        scaler = torch.cuda.amp.GradScaler(enabled=self.use_amp)
 
         best_f1, best_state, patience = -1.0, None, 0
         for epoch in range(epochs):
             self.model.train()
             for step, (enc, y) in enumerate(self._batches(texts, labels, bs, shuffle=True)):
-                loss = self.model(**enc, labels=y).loss / accum
-                loss.backward()
+                with self._autocast():
+                    loss = self.model(**enc, labels=y).loss / accum
+                scaler.scale(loss).backward()
                 if (step + 1) % accum == 0:
+                    scaler.unscale_(opt)
                     torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
-                    opt.step()
+                    scaler.step(opt)
+                    scaler.update()
                     sched.step()
                     opt.zero_grad()
                 if step % 200 == 0:
@@ -108,6 +122,8 @@ class EncoderModel:
         with torch.no_grad():
             for enc, _ in self._batches(list(texts), None, self.cfg.get("eval_batch_size", 64),
                                         shuffle=False):
-                probs.append(torch.softmax(self.model(**enc).logits.float(), -1).cpu().numpy())
+                with self._autocast():
+                    logits = self.model(**enc).logits
+                probs.append(torch.softmax(logits.float(), -1).cpu().numpy())
         proba = np.concatenate(probs) if probs else np.zeros((0, len(self.classes)))
         return [self.classes[i] for i in proba.argmax(1)], proba
