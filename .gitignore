@@ -1,0 +1,26 @@
+# Data and outputs (never commit raw data or model weights)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+results/*
+!results/.gitkeep
+*.parquet
+*.safetensors
+*.bin
+*.pt
+checkpoints/
+adapters/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets and OS files
+.env
+*.key
+.DS_Store

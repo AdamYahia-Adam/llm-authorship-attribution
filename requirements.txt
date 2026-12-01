@@ -1,0 +1,17 @@
+# Core (stylometric baselines, data, tests)
+numpy>=1.26
+pandas>=2.1
+pyarrow>=14.0
+scikit-learn>=1.4
+xgboost>=2.0
+pyyaml>=6.0
+pytest>=8.0
+
+# Encoders (week 3) — uncomment when needed
+# torch>=2.2
+# transformers>=4.40
+# datasets>=2.18
+# accelerate>=0.29
+
+# LLM fine-tuning on Apple silicon (week 4)
+# mlx-lm>=0.12

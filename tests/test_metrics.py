@@ -1,0 +1,31 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from llm_attrib.metrics import (  # noqa: E402
+    attribution_scores, human_vs_machine_auroc, paired_bootstrap,
+)
+
+
+def test_perfect_predictions():
+    y = ["human", "a", "b", "a"]
+    assert attribution_scores(y, y) == {"macro_f1": 1.0, "accuracy": 1.0}
+
+
+def test_auroc_human_vs_machine():
+    classes = ["a", "human"]
+    y = ["human", "a", "human", "a"]
+    proba = np.array([[0.1, 0.9], [0.8, 0.2], [0.2, 0.8], [0.7, 0.3]])
+    assert human_vs_machine_auroc(y, proba, classes) == 1.0
+
+
+def test_bootstrap_prefers_better_model():
+    y = ["a", "b"] * 50
+    good = y
+    bad = ["a"] * 100
+    result = paired_bootstrap(y, good, bad, n=200)
+    assert result["mean_diff"] > 0
+    assert result["p_value"] < 0.05

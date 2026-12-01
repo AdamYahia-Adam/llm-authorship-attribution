@@ -1,0 +1,23 @@
+# Stylometric baseline: TF-IDF word + char n-grams with logistic regression.
+model: tfidf_lr            # or tfidf_xgb
+data: data/processed/m4.parquet
+
+# Domains used for training; all others form the unseen-domain test set.
+# Edit after inspecting the M4 domain list printed by prepare_m4.py.
+train_domains: [wikipedia, wikihow, reddit]
+
+min_words: 50
+min_per_class: 500
+test_size: 0.2
+val_size: 0.1
+seeds: [13, 42, 2027]
+
+params:
+  word_ngrams: [1, 2]
+  char_ngrams: [2, 5]
+  max_features: 200000
+  min_df: 2
+  C: 4.0
+  max_iter: 2000
+
+out_dir: results
