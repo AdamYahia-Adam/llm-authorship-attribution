@@ -44,6 +44,10 @@ class EncoderModel:
         self.model = AutoModelForSequenceClassification.from_pretrained(
             cfg["model_name"], num_labels=len(classes),
             id2label=dict(enumerate(classes)), label2id=self.label2id,
+            # Always train in fp32 master weights. Some checkpoints (e.g. DeBERTa-v3)
+            # are stored in fp16 and newer transformers would load them as fp16,
+            # which breaks mixed-precision training ("Attempting to unscale FP16 gradients").
+            torch_dtype=torch.float32,
         ).to(self.device)
         self.torch = torch
         # Mixed precision on NVIDIA GPUs (e.g. Colab T4): ~2-3x faster, less memory.
@@ -81,7 +85,7 @@ class EncoderModel:
         opt = torch.optim.AdamW(self.model.parameters(), lr=cfg.get("lr", 2e-5),
                                 weight_decay=cfg.get("weight_decay", 0.01))
         sched = get_linear_schedule_with_warmup(opt, int(cfg.get("warmup", 0.06) * steps), steps)
-        scaler = torch.cuda.amp.GradScaler(enabled=self.use_amp)
+        scaler = torch.amp.GradScaler("cuda", enabled=self.use_amp)
 
         best_f1, best_state, patience = -1.0, None, 0
         for epoch in range(epochs):
