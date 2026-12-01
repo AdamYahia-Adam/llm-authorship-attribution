@@ -50,6 +50,48 @@ def get_texts(rec: dict, fields: list[str]) -> list[str]:
     return []
 
 
+INSTRUCTION_START = re.compile(r"\s*(Write|Generate|Please write)\b", re.IGNORECASE)
+ANSWER_MARKERS = ("Article content:\n", "Abstract:\n", "Answer:\n")
+
+
+def template_regex(prompt: str) -> re.Pattern | None:
+    """Turn a stored prompt template such as 'Title: "{title}".' into a regex."""
+    if "{" not in prompt:
+        return None
+    pattern = re.sub(r"\\\{[^}]*\\\}", "(?:.*?)", re.escape(prompt.strip()))
+    return re.compile(pattern, re.DOTALL)
+
+
+def strip_prompt(machine: str, prompt: str | None) -> tuple[str, bool]:
+    """Remove a copy of the prompt from the start of a generated text.
+
+    Some M4 generators (BLOOMZ in arxiv/reddit/wikihow/wikipedia, LLaMA in
+    peerread) echo the instruction before their answer. Left in, it lets a
+    classifier identify the generator from the prompt template rather than
+    from its writing, so it must be removed.
+    Returns (cleaned_text, was_stripped).
+    """
+    text = machine.lstrip()
+    if prompt and len(prompt.strip()) > 20:
+        if text.startswith(prompt.strip()):
+            return text[len(prompt.strip()):].lstrip(), True
+        regex = template_regex(prompt)
+        match = regex.match(text) if regex else None
+        if match:
+            return text[match.end():].lstrip(), True
+    if INSTRUCTION_START.match(text):
+        for marker in ANSWER_MARKERS:
+            idx = text.find(marker)
+            if idx != -1:
+                return text[idx + len(marker):].lstrip(), True
+        # No marker: drop leading instruction lines (e.g. LLaMA peer reviews).
+        lines = text.split("\n")
+        while lines and INSTRUCTION_START.match(lines[0]):
+            lines.pop(0)
+        return "\n".join(lines).lstrip(), True
+    return machine, False
+
+
 def doc_key(text: str) -> str:
     """Key a document by its normalised human text, so the same source document
     gets the same doc_id in every model's file (prompts differ between models)."""
@@ -59,6 +101,7 @@ def doc_key(text: str) -> str:
 
 def convert(raw_dir: Path) -> pd.DataFrame:
     rows = []
+    stripped: dict[str, int] = {}
     for path in sorted(raw_dir.glob("*.jsonl")):
         domain, _, model = path.stem.partition("_")
         if domain.lower() not in ENGLISH_DOMAINS:
@@ -70,7 +113,14 @@ def convert(raw_dir: Path) -> pd.DataFrame:
                     continue
                 rec = json.loads(line)
                 humans = get_texts(rec, HUMAN_FIELDS)
-                machines = get_texts(rec, MACHINE_FIELDS)
+                prompts = get_texts(rec, ["prompt", "prompts"])
+                machines = []
+                for i, m in enumerate(get_texts(rec, MACHINE_FIELDS)):
+                    p = prompts[i] if i < len(prompts) else (prompts[0] if prompts else None)
+                    m, was = strip_prompt(m, p)
+                    stripped[path.name] = stripped.get(path.name, 0) + was
+                    if m.strip():
+                        machines.append(m)
                 if not humans and not machines:
                     continue
                 # One document per record (e.g. one paper with several reviews).
@@ -81,6 +131,9 @@ def convert(raw_dir: Path) -> pd.DataFrame:
                 for m in machines:
                     rows.append({"text": m, "label": label, "domain": domain,
                                  "doc_id": did, "source": "m4"})
+    for name, n in stripped.items():
+        if n:
+            print(f"Removed echoed prompt from {n:,} texts in {name}")
     if not rows:
         raise SystemExit(f"No .jsonl files with usable fields found in {raw_dir}")
     return pd.DataFrame(rows)
