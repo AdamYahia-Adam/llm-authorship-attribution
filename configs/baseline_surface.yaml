@@ -1,0 +1,22 @@
+# Sanity check: nine surface features only (length, punctuation, repetition).
+model: surface_gb
+data: data/processed/m4.parquet
+
+# Generators present in all five English M4 domains, plus human.
+# flan-t5 (arxiv, reddit only) and llama (peerread only) are excluded so that
+# the domain-shift test is not confounded by missing classes.
+labels: [human, gpt-3.5-turbo, text-davinci-003, cohere, dolly-v2, bloomz]
+# BLOOMZ is separable from surface features alone (paper Section 3.5), so
+# every result is also reported without it.
+report_without: [bloomz]
+
+# Train on these domains; arxiv and peerread form the unseen-domain test set.
+train_domains: [wikipedia, wikihow, reddit]
+
+min_words: 50
+max_words: 300             # truncate long texts (~400 subword tokens)
+min_per_class: 500
+test_size: 0.2
+val_size: 0.1
+seeds: [13, 42, 2027]
+out_dir: results

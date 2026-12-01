@@ -29,3 +29,10 @@ def test_bootstrap_prefers_better_model():
     result = paired_bootstrap(y, good, bad, n=200)
     assert result["mean_diff"] > 0
     assert result["p_value"] < 0.05
+
+
+def test_macro_f1_without_excluded_class():
+    y = ["a", "b", "easy", "easy"]
+    pred = ["a", "a", "easy", "easy"]
+    out = attribution_scores(y, pred, classes=["a", "b", "easy"], exclude=["easy"])
+    assert out["macro_f1_without_easy"] < out["macro_f1"]

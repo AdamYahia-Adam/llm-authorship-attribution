@@ -7,11 +7,11 @@ xgboost>=2.0
 pyyaml>=6.0
 pytest>=8.0
 
-# Encoders (week 3) — uncomment when needed
-# torch>=2.2
-# transformers>=4.40
-# datasets>=2.18
-# accelerate>=0.29
+# Encoders (week 3)
+torch>=2.2
+transformers>=4.40
+sentencepiece>=0.2      # DeBERTa-v3 tokenizer
+protobuf>=4.25
 
 # LLM fine-tuning on Apple silicon (week 4)
 # mlx-lm>=0.12

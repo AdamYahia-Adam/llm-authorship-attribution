@@ -5,11 +5,18 @@ import numpy as np
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 
 
-def attribution_scores(y_true, y_pred) -> dict:
-    return {
+def attribution_scores(y_true, y_pred, classes=None, exclude=None) -> dict:
+    """Macro-F1 and accuracy. For each label in `exclude` (e.g. an easily
+    separable class), also report macro-F1 over the remaining classes."""
+    out = {
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
         "accuracy": float(accuracy_score(y_true, y_pred)),
     }
+    if classes and exclude:
+        kept = [c for c in classes if c not in exclude]
+        key = "macro_f1_without_" + "_".join(exclude)
+        out[key] = float(f1_score(y_true, y_pred, labels=kept, average="macro", zero_division=0))
+    return out
 
 
 def human_vs_machine_auroc(y_true, proba: np.ndarray, classes: list[str]) -> float | None:

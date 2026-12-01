@@ -10,13 +10,14 @@ This repository contains the code for a study comparing three families of method
 
 | Method | In-distribution macro-F1 | Unseen domain | Unseen model | Paraphrased | Train time |
 | --- | --- | --- | --- | --- | --- |
+| Surface features only (sanity check) | 0.754 ± 0.002 | 0.519 ± 0.001 | – | – | 5 s |
 | TF-IDF + logistic regression | – | – | – | – | – |
 | TF-IDF + XGBoost | – | – | – | – | – |
 | RoBERTa-base | – | – | – | – | – |
 | DeBERTa-v3-base | – | – | – | – | – |
 | Mistral-7B (QLoRA) | – | – | – | – | – |
 
-Means over 3 seeds. All experiments run on one Apple M1 MacBook Pro (32 GB).
+Means ± std over 3 seeds on English M4: 5 generators + human, trained on Wikipedia, WikiHow and Reddit; unseen domains are arXiv and PeerRead. All experiments run on one Apple M1 MacBook Pro (32 GB).
 
 ## Quick start
 
@@ -29,14 +30,20 @@ pip install -r requirements.txt
 # 1. Put the English M4 .jsonl files in data/raw/m4/ (see data/README.md)
 python scripts/prepare_m4.py
 
-# 2. Train and evaluate the stylometric baseline
-python scripts/run_baseline.py --config configs/baseline_tfidf.yaml
+# 2. Baselines
+python scripts/run_baseline.py --config configs/baseline_surface.yaml   # ~1 min
+python scripts/run_baseline.py --config configs/baseline_tfidf.yaml     # ~30 min
 
-# 3. Run the tests
+# 3. Fine-tuned encoders (quick timing run first, then the full run)
+python scripts/train_encoder.py --config configs/encoder_roberta.yaml --max-train 2000 --seeds 13
+python scripts/train_encoder.py --config configs/encoder_roberta.yaml
+python scripts/train_encoder.py --config configs/encoder_deberta.yaml
+
+# 4. Run the tests
 pytest
 ```
 
-Results are written to `results/<model>/` (metrics as JSON, per-class reports and confusion matrices).
+Results are written to `results/<model>/`: metrics (`results.json`), per-text predictions for significance tests, per-class reports and confusion matrices.
 
 ## Repository structure
 

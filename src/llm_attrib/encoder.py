@@ -1,0 +1,113 @@
+"""Family 2: fine-tuned encoders (RoBERTa, DeBERTa-v3).
+
+Plain PyTorch loop (no Trainer) so it behaves the same on CUDA, Apple
+silicon (MPS) and CPU. Early stopping on validation macro-F1.
+"""
+from __future__ import annotations
+
+import copy
+import math
+import random
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import f1_score
+
+
+def pick_device():
+    import torch
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
+
+
+def set_seed(seed: int) -> None:
+    import torch
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
+class EncoderModel:
+    def __init__(self, cfg: dict, seed: int, classes: list[str]):
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        set_seed(seed)
+        self.cfg, self.seed, self.classes = cfg, seed, classes
+        self.label2id = {c: i for i, c in enumerate(classes)}
+        self.device = pick_device()
+        self.tok = AutoTokenizer.from_pretrained(cfg["model_name"])
+        self.model = AutoModelForSequenceClassification.from_pretrained(
+            cfg["model_name"], num_labels=len(classes),
+            id2label=dict(enumerate(classes)), label2id=self.label2id,
+        ).to(self.device)
+        self.torch = torch
+
+    def _batches(self, texts: list[str], labels: list[int] | None, bs: int, shuffle: bool):
+        idx = list(range(len(texts)))
+        if shuffle:
+            random.Random(self.seed).shuffle(idx)
+        for i in range(0, len(idx), bs):
+            chunk = idx[i:i + bs]
+            enc = self.tok([texts[j] for j in chunk], truncation=True, padding=True,
+                           max_length=self.cfg.get("max_length", 512), return_tensors="pt")
+            enc = {k: v.to(self.device) for k, v in enc.items()}
+            y = None if labels is None else self.torch.tensor(
+                [labels[j] for j in chunk], device=self.device)
+            yield enc, y
+
+    def fit(self, train: pd.DataFrame, val: pd.DataFrame) -> None:
+        from transformers import get_linear_schedule_with_warmup
+
+        torch, cfg = self.torch, self.cfg
+        texts = train["text"].tolist()
+        labels = [self.label2id[y] for y in train["label"]]
+        bs, accum = cfg.get("batch_size", 16), cfg.get("grad_accum", 1)
+        epochs = cfg.get("epochs", 5)
+        steps = math.ceil(len(texts) / bs / accum) * epochs
+        opt = torch.optim.AdamW(self.model.parameters(), lr=cfg.get("lr", 2e-5),
+                                weight_decay=cfg.get("weight_decay", 0.01))
+        sched = get_linear_schedule_with_warmup(opt, int(cfg.get("warmup", 0.06) * steps), steps)
+
+        best_f1, best_state, patience = -1.0, None, 0
+        for epoch in range(epochs):
+            self.model.train()
+            for step, (enc, y) in enumerate(self._batches(texts, labels, bs, shuffle=True)):
+                loss = self.model(**enc, labels=y).loss / accum
+                loss.backward()
+                if (step + 1) % accum == 0:
+                    torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+                    opt.step()
+                    sched.step()
+                    opt.zero_grad()
+                if step % 200 == 0:
+                    print(f"  epoch {epoch + 1} step {step} loss {loss.item() * accum:.4f}",
+                          flush=True)
+            pred, _ = self.predict(val["text"])
+            f1 = f1_score(val["label"], pred, average="macro", zero_division=0)
+            print(f"  epoch {epoch + 1}: validation macro-F1 {f1:.4f}", flush=True)
+            if f1 > best_f1:
+                best_f1, patience = f1, 0
+                best_state = copy.deepcopy({k: v.detach().cpu() for k, v in
+                                            self.model.state_dict().items()})
+            else:
+                patience += 1
+                if patience >= cfg.get("patience", 1):
+                    print("  early stopping", flush=True)
+                    break
+        if best_state is not None:
+            self.model.load_state_dict(best_state)
+
+    def predict(self, texts) -> tuple[list[str], np.ndarray]:
+        torch = self.torch
+        self.model.eval()
+        probs = []
+        with torch.no_grad():
+            for enc, _ in self._batches(list(texts), None, self.cfg.get("eval_batch_size", 64),
+                                        shuffle=False):
+                probs.append(torch.softmax(self.model(**enc).logits.float(), -1).cpu().numpy())
+        proba = np.concatenate(probs) if probs else np.zeros((0, len(self.classes)))
+        return [self.classes[i] for i in proba.argmax(1)], proba
