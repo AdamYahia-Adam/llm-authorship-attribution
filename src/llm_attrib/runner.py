@@ -63,7 +63,7 @@ def run_experiment(cfg: dict, make_model: Callable[[dict, int, list[str]], Model
         model.fit(train, val)
         train_secs = time.perf_counter() - start
 
-        res = {"seed": seed, "train_seconds": round(train_secs, 1), "n_train": len(train),
+        res = {"seed": seed, "train_seconds": round(train_secs, 1), "n_train": getattr(model, "n_trained", len(train)),
                "classes": classes}
         if getattr(model, "history", None):
             res["epochs"] = model.history  # per-epoch validation scores

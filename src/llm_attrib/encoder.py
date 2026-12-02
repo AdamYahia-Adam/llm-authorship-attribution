@@ -31,6 +31,21 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
 
 
+def transform_text(text: str, mode: str | None) -> str:
+    """Optional input transforms used to test how line breaks affect attribution.
+
+    'newline_marker': replace each line break with a visible token, so tokenizers
+                      that normalise whitespace (e.g. DeBERTa-v3's SentencePiece)
+                      can still see paragraph structure.
+    'strip_newlines': replace line breaks with spaces (removes the formatting cue).
+    """
+    if mode == "newline_marker":
+        return text.replace("\n", " \u00b6 ")
+    if mode == "strip_newlines":
+        return " ".join(text.split())
+    return text
+
+
 class EncoderModel:
     def __init__(self, cfg: dict, seed: int, classes: list[str]):
         import torch
@@ -66,7 +81,9 @@ class EncoderModel:
             random.Random(self.seed).shuffle(idx)
         for i in range(0, len(idx), bs):
             chunk = idx[i:i + bs]
-            enc = self.tok([texts[j] for j in chunk], truncation=True, padding=True,
+            mode = self.cfg.get("text_transform")
+            enc = self.tok([transform_text(texts[j], mode) for j in chunk], truncation=True,
+                           padding=True,
                            max_length=self.cfg.get("max_length", 512), return_tensors="pt")
             enc = {k: v.to(self.device) for k, v in enc.items()}
             y = None if labels is None else self.torch.tensor(
@@ -79,6 +96,7 @@ class EncoderModel:
         torch, cfg = self.torch, self.cfg
         texts = train["text"].tolist()
         labels = [self.label2id[y] for y in train["label"]]
+        self.n_trained = len(texts)
         bs, accum = cfg.get("batch_size", 16), cfg.get("grad_accum", 1)
         epochs = cfg.get("epochs", 5)
         steps = math.ceil(len(texts) / bs / accum) * epochs
