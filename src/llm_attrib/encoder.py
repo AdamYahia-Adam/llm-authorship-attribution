@@ -70,6 +70,16 @@ class EncoderModel:
         print(f"  device: {self.device}" + (" (fp16 mixed precision)" if self.use_amp else ""),
               flush=True)
 
+    def _free_memory(self) -> None:
+        """Release cached GPU memory between phases. Apple MPS in particular can
+        run out of memory after a few epochs without this."""
+        import gc
+        gc.collect()
+        if self.device.type == "mps":
+            self.torch.mps.empty_cache()
+        elif self.device.type == "cuda":
+            self.torch.cuda.empty_cache()
+
     def _autocast(self):
         if not self.use_amp:
             return contextlib.nullcontext()
@@ -123,7 +133,9 @@ class EncoderModel:
                 if step % 200 == 0:
                     print(f"  epoch {epoch + 1} step {step} loss {loss.item() * accum:.4f}",
                           flush=True)
+            self._free_memory()
             pred, _ = self.predict(val["text"])
+            self._free_memory()
             f1 = f1_score(val["label"], pred, average="macro", zero_division=0)
             print(f"  epoch {epoch + 1}: validation macro-F1 {f1:.4f}", flush=True)
             self.history.append({"epoch": epoch + 1, "val_macro_f1": round(float(f1), 4)})
