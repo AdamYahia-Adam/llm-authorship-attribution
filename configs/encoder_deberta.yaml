@@ -1,4 +1,8 @@
 # Fine-tuned encoder: DeBERTa-v3-base.
+# DeBERTa-v3's SentencePiece tokenizer turns line breaks into spaces, so it cannot see
+# paragraph layout, a strong cue for telling generators apart (removing line breaks
+# costs RoBERTa ~8 points of validation macro-F1). We therefore mark each line break
+# with a visible token. RoBERTa's tokenizer keeps line breaks, so it needs no marker.
 name: deberta_v3_base
 data: data/processed/m4.parquet
 
@@ -31,4 +35,5 @@ params:
   weight_decay: 0.01
   warmup: 0.06
   epochs: 5
-  patience: 1
+  patience: 2            # DeBERTa's validation score is noisier between epochs
+  text_transform: newline_marker
