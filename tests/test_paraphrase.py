@@ -19,3 +19,18 @@ def test_quality_scores():
     q = quality("a b c d", "a b c d")
     assert q == {"len_ratio": 1.0, "word_overlap": 1.0}
     assert quality("a b c d", "w x y z")["word_overlap"] == 0.0
+
+
+def test_filters_flag_each_failure():
+    import pandas as pd
+    from check_paraphrases import apply_filters
+    df = pd.DataFrame({
+        "text": ["fine new words here", "copy", "off topic", "x x x x x x x x x x", "short"],
+        "similarity": [0.9, 0.99, 0.3, 0.9, 0.9],
+        "word_overlap": [0.5, 0.95, 0.4, 0.5, 0.5],
+        "len_ratio": [1.0, 1.0, 1.0, 1.0, 0.2],
+    })
+    out = apply_filters(df, min_sim=0.75, max_overlap=0.8)
+    assert out["keep"].tolist() == [True, False, False, False, False]
+    assert out.loc[1, "fail_copy"] and out.loc[2, "fail_meaning"]
+    assert out.loc[3, "fail_repetition"] and out.loc[4, "fail_length"]
