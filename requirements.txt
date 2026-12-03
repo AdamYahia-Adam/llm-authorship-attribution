@@ -13,5 +13,5 @@ transformers>=4.40
 sentencepiece>=0.2      # DeBERTa-v3 tokenizer
 protobuf>=4.25
 
-# LLM fine-tuning on Apple silicon (week 4)
-# mlx-lm>=0.12
+# Apple silicon only: paraphrase test set and LLM fine-tuning
+# pip install mlx-lm
