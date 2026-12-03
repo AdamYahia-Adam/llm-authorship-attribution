@@ -32,3 +32,17 @@ def test_adapters_return_labels_and_aligned_proba():
         assert (pd.Series(labels) == df["label"]).mean() > 0.9
         # column order must follow `classes`
         assert proba[df["label"].eq("long").to_numpy(), 0].mean() > 0.5
+
+
+def test_save_and_reload_round_trip(tmp_path):
+    import json
+
+    import joblib
+    df = make()
+    m = SklearnModel("surface_gb", {}, seed=0, classes=["long", "short"])
+    m.fit(df, df)
+    m.save(tmp_path / "m")
+    meta = json.loads((tmp_path / "m" / "attrib_meta.json").read_text())
+    assert meta == {"kind": "sklearn", "classes": ["long", "short"]}
+    again = joblib.load(tmp_path / "m" / "model.joblib")
+    assert again.predict(df["text"])[0] == m.predict(df["text"])[0]

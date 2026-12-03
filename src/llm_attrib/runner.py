@@ -39,6 +39,9 @@ def evaluate(model: Model, df: pd.DataFrame, classes: list[str], exclude: list[s
     out["texts_per_second"] = round(len(df) / max(secs, 1e-9), 1)
     out["_pred"], out["_true"] = list(pred), list(df["label"])
     out["_doc_id"] = list(df["doc_id"])
+    out["_max_prob"] = proba.max(1).round(5).tolist()
+    out["_p_human"] = (proba[:, classes.index("human")].round(5).tolist()
+                       if "human" in classes else [None] * len(df))
     return out
 
 
@@ -62,6 +65,9 @@ def run_experiment(cfg: dict, make_model: Callable[[dict, int, list[str]], Model
         start = time.perf_counter()
         model.fit(train, val)
         train_secs = time.perf_counter() - start
+        if cfg.get("save_model") and hasattr(model, "save"):
+            model.save(out_dir / f"model_seed{seed}")
+            print(f"  saved model to {out_dir / f'model_seed{seed}'}", flush=True)
 
         res = {"seed": seed, "train_seconds": round(train_secs, 1), "n_train": getattr(model, "n_trained", len(train)),
                "classes": classes}
@@ -76,7 +82,9 @@ def run_experiment(cfg: dict, make_model: Callable[[dict, int, list[str]], Model
             res[split] = evaluate(model, part, classes, exclude)
             if res[split]:
                 pd.DataFrame({"doc_id": res[split].pop("_doc_id"), "true": res[split].pop("_true"),
-                              "pred": res[split].pop("_pred")}).to_csv(
+                              "pred": res[split].pop("_pred"),
+                              "max_prob": res[split].pop("_max_prob"),
+                              "p_human": res[split].pop("_p_human")}).to_csv(
                     out_dir / f"pred_{split}_seed{seed}.csv", index=False)
 
         runs.append(res)

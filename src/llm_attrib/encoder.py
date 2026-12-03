@@ -151,6 +151,19 @@ class EncoderModel:
         if best_state is not None:
             self.model.load_state_dict(best_state)
 
+    def save(self, path) -> None:
+        """Save weights, tokenizer and the settings needed to reload for evaluation."""
+        import json
+        from pathlib import Path
+        path = Path(path)
+        path.mkdir(parents=True, exist_ok=True)
+        self.model.save_pretrained(path)
+        self.tok.save_pretrained(path)
+        meta = {"kind": "encoder", "classes": self.classes,
+                "params": {k: v for k, v in self.cfg.items() if k != "model_name"},
+                "base_model": self.cfg["model_name"]}
+        (path / "attrib_meta.json").write_text(json.dumps(meta, indent=2))
+
     def predict(self, texts) -> tuple[list[str], np.ndarray]:
         torch = self.torch
         self.model.eval()

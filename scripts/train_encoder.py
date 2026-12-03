@@ -46,6 +46,8 @@ def main() -> None:
     ap.add_argument("--patience", type=int, default=None, help="epochs without improvement")
     ap.add_argument("--tag", default="", help="suffix for the results folder name")
     ap.add_argument("--val-only", action="store_true", help="diagnostic: skip the test sets")
+    ap.add_argument("--save-model", action="store_true",
+                    help="save trained weights (needed for the unseen-model and paraphrase tests)")
     ap.add_argument("--text-transform", choices=["newline_marker", "strip_newlines"],
                     default=None, help="how to treat line breaks in the input")
     args = ap.parse_args()
@@ -60,6 +62,8 @@ def main() -> None:
         cfg["params"]["lr"] = args.lr
     if args.text_transform:
         cfg["params"]["text_transform"] = args.text_transform
+    if args.save_model:
+        cfg["save_model"] = True
     if args.val_only:
         cfg["eval_splits"] = ["validation"]
     if args.patience is not None:

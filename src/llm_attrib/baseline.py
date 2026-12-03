@@ -82,6 +82,17 @@ class SklearnModel:
             y = y.map({c: i for i, c in enumerate(self.classes)})
         self.pipe.fit(train["text"], y)
 
+    def save(self, path) -> None:
+        import json
+        from pathlib import Path
+
+        import joblib
+        path = Path(path)
+        path.mkdir(parents=True, exist_ok=True)
+        joblib.dump(self, path / "model.joblib")
+        (path / "attrib_meta.json").write_text(json.dumps(
+            {"kind": "sklearn", "classes": self.classes}, indent=2))
+
     def predict(self, texts) -> tuple[list[str], np.ndarray]:
         proba = self.pipe.predict_proba(texts)
         if not self.int_labels:  # reorder columns to self.classes
