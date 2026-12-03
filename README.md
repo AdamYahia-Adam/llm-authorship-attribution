@@ -25,6 +25,8 @@ Means ± std over 3 seeds on English M4: 5 generators + human, trained on Wikipe
 
 The notebook fine-tunes RoBERTa and DeBERTa-v3 on a T4 GPU with mixed precision and saves every seed to Google Drive.
 
+**Kaggle alternative:** `notebooks/kaggle_encoders.ipynb` (File → Import Notebook on Kaggle). It runs in the background with *Save & Run All*, within Kaggle's weekly GPU quota.
+
 ## Quick start
 
 ```bash
