@@ -35,19 +35,21 @@ def load_aligned(named_paths: dict[str, str]) -> tuple[np.ndarray, dict[str, np.
     return y, {n: s.loc[keys].to_numpy() for n, s in frames.items()}
 
 
-def score(y, pred, metric: str) -> float:
+def score(y, pred, metric: str, labels=None) -> float:
     if metric == "accuracy":
         return float((y == pred).mean())
-    return float(f1_score(y, pred, average="macro", zero_division=0))
+    # Fixed label set: otherwise a rarely predicted class (e.g. "human" on paraphrases)
+    # enters or leaves the macro average from one bootstrap resample to the next.
+    return float(f1_score(y, pred, labels=labels, average="macro", zero_division=0))
 
 
-def bootstrap(y, a, b, metric: str, n: int, seed: int) -> dict:
+def bootstrap(y, a, b, metric: str, n: int, seed: int, labels=None) -> dict:
     rng = np.random.default_rng(seed)
-    observed = score(y, a, metric) - score(y, b, metric)
+    observed = score(y, a, metric, labels) - score(y, b, metric, labels)
     diffs = np.empty(n)
     for i in range(n):
         idx = rng.integers(0, len(y), len(y))
-        diffs[i] = score(y[idx], a[idx], metric) - score(y[idx], b[idx], metric)
+        diffs[i] = score(y[idx], a[idx], metric, labels) - score(y[idx], b[idx], metric, labels)
     p = 2 * min((diffs <= 0).mean(), (diffs >= 0).mean())
     return {"diff": round(observed, 4),
             "ci95": [round(float(np.percentile(diffs, 2.5)), 4),
@@ -61,14 +63,17 @@ def main() -> None:
     ap.add_argument("--metric", choices=["macro_f1", "accuracy"], default="macro_f1")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--labels", choices=["true", "all"], default="true",
+                    help="macro-F1 over the classes present in the true labels (default) or also predicted ones")
     args = ap.parse_args()
     named = dict(m.split("=", 1) for m in args.models)
     y, preds = load_aligned(named)
-    out = {"n_texts": int(len(y)), "metric": args.metric,
-           "scores": {n: round(score(y, p, args.metric), 4) for n, p in preds.items()},
+    labels = np.unique(y) if args.labels == "true" else np.unique(np.concatenate([y, *preds.values()]))
+    out = {"n_texts": int(len(y)), "metric": args.metric, "labels": [str(l) for l in labels],
+           "scores": {n: round(score(y, p, args.metric, labels), 4) for n, p in preds.items()},
            "pairs": {}}
     for a, b in itertools.combinations(preds, 2):
-        out["pairs"][f"{a} - {b}"] = bootstrap(y, preds[a], preds[b], args.metric, args.n, args.seed)
+        out["pairs"][f"{a} - {b}"] = bootstrap(y, preds[a], preds[b], args.metric, args.n, args.seed, labels)
     print(json.dumps(out, indent=2))
 
 
