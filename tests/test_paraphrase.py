@@ -34,3 +34,15 @@ def test_filters_flag_each_failure():
     assert out["keep"].tolist() == [True, False, False, False, False]
     assert out.loc[1, "fail_copy"] and out.loc[2, "fail_meaning"]
     assert out.loc[3, "fail_repetition"] and out.loc[4, "fail_length"]
+
+
+def test_paired_comparison():
+    import pandas as pd
+    from paired_paraphrase import paired
+    orig = pd.DataFrame({"doc_id": ["a", "b"], "true": ["x", "y"], "pred": ["x", "y"],
+                         "max_prob": [0.9, 0.8]})
+    para = pd.DataFrame({"doc_id": ["a", "b"], "true": ["x", "y"], "pred": ["x", "x"],
+                         "max_prob": [0.7, 0.6]})
+    out = paired(orig, para)
+    assert out["n_pairs"] == 2
+    assert out["accuracy_original"] == 1.0 and out["accuracy_paraphrase"] == 0.5
