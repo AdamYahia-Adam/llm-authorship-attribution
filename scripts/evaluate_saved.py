@@ -38,6 +38,10 @@ def load_model(path: Path):
     if meta["kind"] == "sklearn":
         import joblib
         return joblib.load(path / "model.joblib"), meta["classes"]
+    if meta["kind"] == "lora":
+        from llm_attrib.llm_lora import LoraLLMModel
+        return LoraLLMModel(meta["params"], seed=0, classes=meta["classes"],
+                            adapter_path=str(path)), meta["classes"]
     from llm_attrib.encoder import EncoderModel
     params = dict(meta["params"], model_name=str(path))
     return EncoderModel(params, seed=0, classes=meta["classes"]), meta["classes"]

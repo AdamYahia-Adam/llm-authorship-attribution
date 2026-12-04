@@ -1,0 +1,33 @@
+# Fine-tuned LLM: Mistral-7B-Instruct-v0.3 with QLoRA (4-bit base, LoRA adapters + head).
+# Trained on a 6,000-text balanced subset (--max-train 6000) for cost reasons; compare with
+# RoBERTa / DeBERTa trained on the same subset (RQ4). Its tokenizer keeps line breaks.
+name: mistral_7b_qlora
+data: data/processed/m4.parquet
+
+labels: [human, gpt-3.5-turbo, text-davinci-003, cohere, dolly-v2, bloomz]
+report_without: [bloomz]
+train_domains: [wikipedia, wikihow, reddit]
+
+min_words: 50
+max_words: 300
+min_per_class: 500
+test_size: 0.2
+val_size: 0.1
+seeds: [13, 42, 2027]
+out_dir: results
+
+params:
+  model_name: mistralai/Mistral-7B-Instruct-v0.3   # gated: accept the licence on Hugging Face
+  max_length: 512
+  batch_size: 4
+  grad_accum: 4          # effective batch size 16
+  eval_batch_size: 16
+  lr: 1.0e-4
+  weight_decay: 0.0
+  warmup: 0.05
+  epochs: 2
+  patience: 1
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
