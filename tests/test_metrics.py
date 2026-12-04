@@ -36,3 +36,17 @@ def test_macro_f1_without_excluded_class():
     pred = ["a", "a", "easy", "easy"]
     out = attribution_scores(y, pred, classes=["a", "b", "easy"], exclude=["easy"])
     assert out["macro_f1_without_easy"] < out["macro_f1"]
+
+
+def test_significance_alignment_and_bootstrap(tmp_path):
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from significance import bootstrap, load_aligned
+    a = pd.DataFrame({"doc_id": list("abcd"), "true": list("xyxy"), "pred": list("xyxy")})
+    b = pd.DataFrame({"doc_id": list("dcba"), "true": list("yxyx"), "pred": list("xxxx")})
+    a.to_csv(tmp_path / "a.csv", index=False)
+    b.to_csv(tmp_path / "b.csv", index=False)
+    y, preds = load_aligned({"A": tmp_path / "a.csv", "B": tmp_path / "b.csv"})
+    assert len(y) == 4
+    res = bootstrap(y, preds["A"], preds["B"], "accuracy", n=200, seed=0)
+    assert res["diff"] == 0.5
