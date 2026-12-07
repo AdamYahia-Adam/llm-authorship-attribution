@@ -1,0 +1,43 @@
+{
+  "n_texts": 10136,
+  "metric": "macro_f1",
+  "labels": [
+    "bloomz",
+    "cohere",
+    "dolly-v2",
+    "gpt-3.5-turbo",
+    "human",
+    "text-davinci-003"
+  ],
+  "scores": {
+    "TF-IDF": 0.8783,
+    "RoBERTa": 0.9401,
+    "DeBERTa": 0.9507
+  },
+  "pairs": {
+    "TF-IDF - RoBERTa": {
+      "diff": -0.0618,
+      "ci95": [
+        -0.069,
+        -0.0546
+      ],
+      "p_value": 0.001
+    },
+    "TF-IDF - DeBERTa": {
+      "diff": -0.0723,
+      "ci95": [
+        -0.0789,
+        -0.0658
+      ],
+      "p_value": 0.001
+    },
+    "RoBERTa - DeBERTa": {
+      "diff": -0.0106,
+      "ci95": [
+        -0.0153,
+        -0.0063
+      ],
+      "p_value": 0.001
+    }
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "in_distribution_macro_f1": {
+    "n_texts": 10136,
+    "metric": "macro_f1",
+    "labels": [
+      "bloomz",
+      "cohere",
+      "dolly-v2",
+      "gpt-3.5-turbo",
+      "human",
+      "text-davinci-003"
+    ],
+    "scores": {
+      "DeBERTa-6k": 0.8595,
+      "Mistral-7B": 0.9697,
+      "RoBERTa-6k": 0.8602
+    },
+    "pairs": {
+      "DeBERTa-6k - Mistral-7B": {
+        "diff": -0.1102,
+        "ci95": [
+          -0.1172,
+          -0.1031
+        ],
+        "p_value": 0.001
+      },
+      "DeBERTa-6k - RoBERTa-6k": {
+        "diff": -0.0007,
+        "ci95": [
+          -0.0077,
+          0.0067
+        ],
+        "p_value": 0.888
+      },
+      "Mistral-7B - RoBERTa-6k": {
+        "diff": 0.1095,
+        "ci95": [
+          0.1027,
+          0.1172
+        ],
+        "p_value": 0.001
+      }
+    }
+  },
+  "paraphrased_macro_f1": {
+    "n_texts": 960,
+    "metric": "macro_f1",
+    "labels": [
+      "bloomz",
+      "cohere",
+      "dolly-v2",
+      "gpt-3.5-turbo",
+      "text-davinci-003"
+    ],
+    "scores": {
+      "DeBERTa-6k": 0.4328,
+      "Mistral-7B": 0.4737,
+      "RoBERTa-6k": 0.4843
+    },
+    "pairs": {
+      "DeBERTa-6k - Mistral-7B": {
+        "diff": -0.0409,
+        "ci95": [
+          -0.0741,
+          -0.0072
+        ],
+        "p_value": 0.022
+      },
+      "DeBERTa-6k - RoBERTa-6k": {
+        "diff": -0.0515,
+        "ci95": [
+          -0.0813,
+          -0.0239
+        ],
+        "p_value": 0.001
+      },
+      "Mistral-7B - RoBERTa-6k": {
+        "diff": -0.0106,
+        "ci95": [
+          -0.046,
+          0.0268
+        ],
+        "p_value": 0.564
+      }
+    }
+  },
+  "drop_each_model": {
+    "DeBERTa-6k": {
+      "n_texts": 954,
+      "metric": "accuracy",
+      "labels": [
+        "bloomz",
+        "cohere",
+        "dolly-v2",
+        "gpt-3.5-turbo",
+        "text-davinci-003"
+      ],
+      "scores": {
+        "original": 0.8291,
+        "paraphrase": 0.479
+      },
+      "pairs": {
+        "original - paraphrase": {
+          "diff": 0.3501,
+          "ci95": [
+            0.3166,
+            0.3826
+          ],
+          "p_value": 0.001
+        }
+      }
+    },
+    "Mistral-7B": {
+      "n_texts": 954,
+      "metric": "accuracy",
+      "labels": [
+        "bloomz",
+        "cohere",
+        "dolly-v2",
+        "gpt-3.5-turbo",
+        "text-davinci-003"
+      ],
+      "scores": {
+        "original": 0.9612,
+        "paraphrase": 0.5126
+      },
+      "pairs": {
+        "original - paraphrase": {
+          "diff": 0.4486,
+          "ci95": [
+            0.414,
+            0.4801
+          ],
+          "p_value": 0.001
+        }
+      }
+    },
+    "RoBERTa-6k": {
+      "n_texts": 954,
+      "metric": "accuracy",
+      "labels": [
+        "bloomz",
+        "cohere",
+        "dolly-v2",
+        "gpt-3.5-turbo",
+        "text-davinci-003"
+      ],
+      "scores": {
+        "original": 0.8491,
+        "paraphrase": 0.5189
+      },
+      "pairs": {
+        "original - paraphrase": {
+          "diff": 0.3302,
+          "ci95": [
+            0.2977,
+            0.3627
+          ],
+          "p_value": 0.001
+        }
+      }
+    }
+  },
+  "drop_between_models": {
+    "n_texts": 954,
+    "mean_drop": {
+      "DeBERTa-6k": 0.3501,
+      "Mistral-7B": 0.4486,
+      "RoBERTa-6k": 0.3302
+    },
+    "pairs": {
+      "DeBERTa-6k - Mistral-7B": {
+        "drop_difference": -0.0985,
+        "ci95": [
+          -0.1373,
+          -0.0597
+        ],
+        "p_value": 0.0005
+      },
+      "DeBERTa-6k - RoBERTa-6k": {
+        "drop_difference": 0.0199,
+        "ci95": [
+          -0.0116,
+          0.0524
+        ],
+        "p_value": 0.222
+      },
+      "Mistral-7B - RoBERTa-6k": {
+        "drop_difference": 0.1184,
+        "ci95": [
+          0.0755,
+          0.1593
+        ],
+        "p_value": 0.0005
+      }
+    }
+  }
+}

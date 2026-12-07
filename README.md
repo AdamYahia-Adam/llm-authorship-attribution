@@ -4,20 +4,67 @@
 
 This repository contains the code for a study comparing three families of methods for identifying which large language model (LLM) wrote a text — stylometric baselines, fine-tuned encoders and a LoRA-fine-tuned LLM — under four settings: in-distribution, unseen domains, unseen newer models, and paraphrased text.
 
-> Status: work in progress. Results will be added as experiments complete.
+> Status: experiments complete; paper in preparation. A preprint will be linked here.
 
 ## Results
 
-| Method | In-distribution macro-F1 | Unseen domain | Unseen model | Paraphrased | Train time |
-| --- | --- | --- | --- | --- | --- |
-| Surface features only (sanity check) | 0.754 ± 0.002 | 0.519 ± 0.001 | – | – | 5 s |
-| TF-IDF + logistic regression | – | – | – | – | – |
-| TF-IDF + XGBoost | – | – | – | – | – |
-| RoBERTa-base | – | – | – | – | – |
-| DeBERTa-v3-base | – | – | – | – | – |
-| Mistral-7B (QLoRA) | – | – | – | – | – |
+English M4, six classes (human + GPT-3.5-turbo, text-davinci-003, Cohere, Dolly-v2, BLOOMZ). Trained on Wikipedia, WikiHow and Reddit; unseen domains are arXiv and PeerRead. Mean ± std over 3 seeds (13, 42, 2027); Mistral-7B 1 seed.
 
-Means ± std over 3 seeds on English M4: 5 generators + human, trained on Wikipedia, WikiHow and Reddit; unseen domains are arXiv and PeerRead. All experiments run on one Apple M1 MacBook Pro (32 GB).
+### 1. In-distribution and unseen domains (macro-F1)
+
+| Model | Training texts | Seen domains | Unseen domains | Unseen, without BLOOMZ | Human-vs-machine AUROC (unseen) |
+| --- | --- | --- | --- | --- | --- |
+| Surface features (9, sanity check) | 35,591 | 0.754 ± 0.002 | 0.519 ± 0.001 | 0.460 | – |
+| TF-IDF + logistic regression | 35,591 | 0.880 ± 0.003 | 0.495 ± 0.005 | 0.458 | 0.802 |
+| RoBERTa-base | 35,591 | 0.935 ± 0.008 | 0.633 ± 0.017 | 0.597 | 0.938 |
+| DeBERTa-v3-base (+ line-break marker) | 35,591 | 0.945 ± 0.007 | 0.581 ± 0.031 | 0.565 | 0.920 |
+| Mistral-7B-Instruct-v0.3 (QLoRA) | 6,000 | 0.970 | 0.630 | 0.582 | 0.950 |
+
+### 2. Unseen generators (seed 13)
+
+Flan-T5 on Reddit (n = 1,624) and LLaMA on PeerRead (n = 1,500), neither seen in training.
+
+| Model | Training texts | Flan-T5 → Cohere | Mean confidence (Flan-T5) | LLaMA called machine | Unknown-detection AUROC |
+| --- | --- | --- | --- | --- | --- |
+| TF-IDF | 35,591 | 85% | 0.79 | 99.7% | 0.56 |
+| RoBERTa | 35,591 | 97.5% | 0.995 | 99.2% | 0.50 |
+| DeBERTa | 35,591 | 98.3% | 0.994 | 98.2% | 0.52 |
+| RoBERTa | 6,000 | 96.1% | 0.968 | 95.5% | 0.52 |
+| DeBERTa | 6,000 | 73.6% | 0.871 | 97.9% | 0.69 |
+| Mistral-7B | 6,000 | 85.2% | 0.958 | 93.0% | 0.76 |
+
+### 3. Paraphrasing (accuracy, 954 paired texts, seed 13)
+
+Paraphrases by Qwen2.5-7B-Instruct; the label stays the original generator. Released in [`release/paraphrased_test_set.csv`](release/).
+
+| Model | Training texts | Original | Paraphrased | Drop |
+| --- | --- | --- | --- | --- |
+| TF-IDF | 35,591 | 0.845 | 0.528 | −31.7 |
+| RoBERTa | 35,591 | 0.925 | 0.569 | −35.5 |
+| DeBERTa | 35,591 | 0.951 | 0.563 | −38.8 |
+| RoBERTa | 6,000 | 0.849 | 0.519 | −33.0 |
+| DeBERTa | 6,000 | 0.829 | 0.479 | −35.0 |
+| Mistral-7B | 6,000 | 0.961 | 0.513 | −44.9 |
+
+### 4. Cost (6,000 training texts, one NVIDIA T4)
+
+| Model | Training time | Seen macro-F1 | Unseen macro-F1 |
+| --- | --- | --- | --- |
+| RoBERTa-base | 8 min | 0.860 | 0.584 |
+| DeBERTa-v3-base | 21 min | 0.860 | 0.501 |
+| Mistral-7B (QLoRA) | 272 min | 0.970 | 0.630 |
+
+### 5. Significance (paired bootstrap, seed 13)
+
+- **Seen domains:** RoBERTa > TF-IDF by 6.2 points (p < 0.001); DeBERTa > RoBERTa by 1.1 (p < 0.001); Mistral-7B > both 6,000-text encoders by 11.0 (p < 0.001).
+- **Every paraphrase drop is significant** (all p < 0.001), and stronger models lose more: DeBERTa loses 7.1 points more than TF-IDF (p < 0.001); Mistral-7B loses 11.8 more than RoBERTa-6k and 9.9 more than DeBERTa-6k (both p < 0.001).
+- **After paraphrasing, no fine-tuned model is reliably better than TF-IDF** (RoBERTa +2.7, p = 0.17; DeBERTa +0.1, p = 0.92), and Mistral-7B's 11-point lead disappears (vs RoBERTa-6k p = 0.56).
+
+Full outputs: [`results/significance/`](results/significance/). Scripts: `scripts/significance.py`, `scripts/drop_significance.py`.
+
+### Hardware
+
+TF-IDF and surface baselines: Apple M1 Pro CPU. Encoders and Mistral-7B: one NVIDIA T4 (16 GB) on Google Colab or Kaggle. Paraphrases: Qwen2.5-7B-Instruct (4-bit) with MLX-LM on the M1 Pro.
 
 ## Run on a free GPU (Google Colab)
 
@@ -64,12 +111,14 @@ data/        raw and processed data (not committed; see data/README.md)
 scripts/     data preparation and experiment entry points
 src/         reusable code: data loading/splitting, models, metrics
 tests/       unit tests (pytest)
-results/     outputs (not committed except final tables)
+results/     outputs (only significance outputs are committed)
+release/     paraphrased test set and split definitions
+notebooks/   Colab and Kaggle notebooks
 ```
 
 ## Data
 
-Built on three public benchmarks — [M4](https://arxiv.org/abs/2305.14902), [MAGE](https://github.com/yafuly/MAGE) and [RAID](https://aclanthology.org/2024.acl-long.674/) — plus a new test set from recent open LLMs. Splits are grouped by source document to prevent leakage. See `data/README.md`.
+Built on the English portion of [M4](https://aclanthology.org/2024.eacl-long.83/) (Wang et al., EACL 2024), plus a new quality-filtered paraphrased test set. Splits are grouped by source document to prevent leakage; the split definitions and the paraphrased test set are in [`release/`](release/). See `data/README.md`.
 
 ## Citation
 
