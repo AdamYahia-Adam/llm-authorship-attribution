@@ -1,31 +1,28 @@
 # Data
 
-Raw and processed data are **not committed** to this repository. Download each benchmark from its official source and record the version and date.
+Raw and processed M4 data are **not committed** to this repository. Download M4 from its official source and run `scripts/prepare_m4.py`.
 
 | Dataset | Official source | Put files in |
 | --- | --- | --- |
 | M4 (English) | https://github.com/mbzuai-nlp/M4 | `data/raw/m4/` |
-| MAGE | https://github.com/yafuly/MAGE | `data/raw/mage/` |
-| RAID | https://github.com/liamdugan/raid | `data/raw/raid/` |
 
-Check each repository's LICENSE before redistributing any text.
+Check the M4 repository's licence before redistributing any text.
+
+## What is committed
+
+- `release/paraphrased_test_set.csv`: the 967 paraphrased test texts (see `release/README.md`).
+- `release/splits.csv.gz`: document-level train/validation/test split definitions for seeds 13, 42 and 2027, plus the unseen-domain set.
 
 ## Unified format
 
-Every source is converted to one table (`data/processed/<name>.parquet`) with columns:
+`scripts/prepare_m4.py` writes one table (`data/processed/m4.parquet`) with columns:
 
 | Column | Meaning |
 | --- | --- |
-| `text` | the passage |
+| `text` | the passage (BLOOMZ prompt echoes removed) |
 | `label` | canonical generator name, or `human` |
-| `domain` | text domain (e.g. wikipedia, reddit) |
+| `domain` | arxiv, peerread, reddit, wikihow or wikipedia |
 | `doc_id` | source document id; all texts with the same id stay in the same split |
-| `source` | benchmark of origin (`m4`, `mage`, `raid`, `new`) |
+| `source` | `m4` |
 
-## Download log
-
-| Dataset | Version / commit | Date downloaded |
-| --- | --- | --- |
-| M4 | | |
-| MAGE | | |
-| RAID | | |
+Texts from Flan-T5 and LLaMA (not in the training label set) are written to `data/processed/m4_unseen_models.parquet` and used as unseen generators.
