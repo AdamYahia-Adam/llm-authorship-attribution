@@ -5,12 +5,15 @@ full-data models, seed 13 for Mistral-7B and the 6,000-text encoders).
 
     python scripts/make_figures.py
 """
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-OUT = Path(__file__).resolve().parents[1] / "figures"
-OUT.mkdir(exist_ok=True)
+# --paper: no in-image titles (the LaTeX caption carries them), written to figures/paper/
+PAPER = "--paper" in sys.argv
+OUT = Path(__file__).resolve().parents[1] / "figures" / ("paper" if PAPER else "")
+OUT.mkdir(parents=True, exist_ok=True)
 
 # Validated categorical palette (fixed order), text inks and surface.
 C = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
@@ -26,6 +29,9 @@ plt.rcParams.update({
 
 
 def save(fig, name):
+    if PAPER:
+        for ax in fig.axes:
+            ax.set_title("", loc="left")
     for ext in ("png", "pdf"):
         fig.savefig(OUT / f"{name}.{ext}", facecolor="white")
     plt.close(fig)
