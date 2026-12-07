@@ -12,6 +12,8 @@ English M4, six classes (human + GPT-3.5-turbo, text-davinci-003, Cohere, Dolly-
 
 ### 1. In-distribution and unseen domains (macro-F1)
 
+![Figure 1: seen vs unseen domains](figures/fig1_domain_shift.png)
+
 | Model | Training texts | Seen domains | Unseen domains | Unseen, without BLOOMZ | Human-vs-machine AUROC (unseen) |
 | --- | --- | --- | --- | --- | --- |
 | Surface features (9, sanity check) | 35,591 | 0.754 ± 0.002 | 0.519 ± 0.001 | 0.460 | – |
@@ -37,6 +39,8 @@ Flan-T5 on Reddit (n = 1,624) and LLaMA on PeerRead (n = 1,500), neither seen in
 
 Paraphrases by Qwen2.5-7B-Instruct; the label stays the original generator. Released in [`release/paraphrased_test_set.csv`](release/).
 
+![Figure 2: paraphrase convergence](figures/fig2_paraphrase_convergence.png)
+
 | Model | Training texts | Original | Paraphrased | Drop |
 | --- | --- | --- | --- | --- |
 | TF-IDF | 35,591 | 0.845 | 0.528 | −31.7 |
@@ -47,6 +51,8 @@ Paraphrases by Qwen2.5-7B-Instruct; the label stays the original generator. Rele
 | Mistral-7B | 6,000 | 0.961 | 0.513 | −44.9 |
 
 ### 4. Cost (6,000 training texts, one NVIDIA T4)
+
+![Figure 3: cost vs robustness](figures/fig3_cost_vs_robustness.png)
 
 | Model | Training time | Seen macro-F1 | Unseen macro-F1 |
 | --- | --- | --- | --- |
@@ -113,6 +119,7 @@ src/         reusable code: data loading/splitting, models, metrics
 tests/       unit tests (pytest)
 results/     outputs (only significance outputs are committed)
 release/     paraphrased test set and split definitions
+figures/     paper figures (PNG and PDF; scripts/make_figures.py)
 notebooks/   Colab and Kaggle notebooks
 ```
 
